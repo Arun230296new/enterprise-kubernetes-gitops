@@ -1,0 +1,65 @@
+﻿apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: enterprise-environment-dev
+  namespace: argocd
+spec:
+  project: enterprise-platform
+  source:
+    repoURL: https://github.com/Arun230296new/enterprise-kubernetes-gitops.git
+    targetRevision: main
+    path: environments/dev
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - PruneLast=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: enterprise-environment-qa
+  namespace: argocd
+spec:
+  project: enterprise-platform
+  source:
+    repoURL: https://github.com/Arun230296new/enterprise-kubernetes-gitops.git
+    targetRevision: main
+    path: environments/qa
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: qa
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - PruneLast=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: enterprise-environment-prod
+  namespace: argocd
+spec:
+  project: enterprise-platform
+  source:
+    repoURL: https://github.com/Arun230296new/enterprise-kubernetes-gitops.git
+    targetRevision: main
+    path: environments/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prod
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - PruneLast=true

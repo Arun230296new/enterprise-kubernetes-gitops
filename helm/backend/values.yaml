@@ -1,0 +1,46 @@
+﻿replicaCount: 2
+
+image:
+  repository: 239568035114.dkr.ecr.ap-southeast-2.amazonaws.com/enterprise-three-tier/backend
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 5000
+  targetPort: 5000
+
+containerPort: 5000
+
+database:
+  secretName: backend-database-secret
+  keys:
+    host: host
+    port: port
+    name: database
+    username: username
+    password: password
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+podSecurityContext: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

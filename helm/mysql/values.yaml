@@ -1,0 +1,41 @@
+﻿image:
+  repository: mysql
+  tag: "8.4"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 3306
+
+auth:
+  existingSecret: mysql-auth
+  rootPasswordKey: mysql-root-password
+  databaseKey: mysql-database
+  usernameKey: mysql-user
+  passwordKey: mysql-password
+
+persistence:
+  enabled: true
+  storageClass: gp3
+  accessMode: ReadWriteOnce
+  size: 8Gi
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 2Gi
+
+podSecurityContext:
+  fsGroup: 999
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 999
+  runAsGroup: 999
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL

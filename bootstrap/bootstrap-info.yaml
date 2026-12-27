@@ -1,0 +1,13 @@
+﻿apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: enterprise-gitops-bootstrap-info
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: enterprise-three-tier
+data:
+  repository: https://github.com/Arun230296new/enterprise-kubernetes-gitops.git
+  targetRevision: main
+  project: enterprise-platform
+  applicationSet: enterprise-environments
+  environments: dev,qa,prod

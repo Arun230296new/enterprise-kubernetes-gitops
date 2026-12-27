@@ -1,0 +1,6 @@
+﻿apiVersion: v2
+name: enterprise-frontend
+description: Enterprise Task Manager frontend
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

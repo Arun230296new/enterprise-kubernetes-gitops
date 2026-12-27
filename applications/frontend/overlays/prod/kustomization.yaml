@@ -1,0 +1,11 @@
+﻿apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: prod
+resources:
+  - ../../base
+replicas:
+  - name: frontend
+    count: 3
+images:
+  - name: 239568035114.dkr.ecr.ap-southeast-2.amazonaws.com/enterprise-three-tier/frontend
+    newTag: 1.0.0
