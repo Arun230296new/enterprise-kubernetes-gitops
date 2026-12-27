@@ -1,0 +1,20 @@
+﻿apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: enterprise-network-policies
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: enterprise-platform
+  source:
+    repoURL: https://github.com/Arun230296new/enterprise-kubernetes-gitops.git
+    targetRevision: main
+    path: policies
+  destination:
+    server: https://kubernetes.default.svc
+    name: in-cluster
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

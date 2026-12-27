@@ -2,6 +2,7 @@
 kind: Rollout
 metadata:
   name: backend
+  namespace: prod
   labels:
     app: backend
 spec:
@@ -15,7 +16,7 @@ spec:
       labels:
         app: backend
     spec:
-      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -29,10 +30,7 @@ spec:
           ports:
             - name: http
               containerPort: 5000
-              protocol: TCP
           env:
-            - name: NODE_ENV
-              value: production
             - name: PORT
               value: "5000"
             - name: DB_HOST
@@ -64,24 +62,19 @@ spec:
             httpGet:
               path: /health/ready
               port: http
-            initialDelaySeconds: 10
             periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /health/live
               port: http
             initialDelaySeconds: 20
             periodSeconds: 20
-            timeoutSeconds: 5
-            failureThreshold: 3
           resources:
             requests:
-              cpu: 200m
-              memory: 256Mi
+              cpu: 100m
+              memory: 128Mi
             limits:
-              cpu: 1000m
+              cpu: 500m
               memory: 512Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -91,13 +84,24 @@ spec:
                 - ALL
   strategy:
     canary:
-      maxSurge: 1
-      maxUnavailable: 0
+      stableService: backend-active
+      canaryService: backend-preview
+      trafficRouting:
+        alb:
+          ingress: enterprise-prod-backend-ingress
+          servicePort: 5000
       steps:
-        - setWeight: 25
+        - setWeight: 20
         - pause:
             duration: 2m
+        - analysis:
+            templates:
+              - templateName: application-error-rate
         - setWeight: 50
         - pause:
-            duration: 2m
+            duration: 5m
+        - analysis:
+            templates:
+              - templateName: application-error-rate
         - setWeight: 100
+      abortScaleDownDelaySeconds: 30

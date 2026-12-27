@@ -1,0 +1,21 @@
+﻿apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: application-error-rate
+  namespace: prod
+spec:
+  metrics:
+    - name: application-error-rate
+      interval: 1m
+      count: 5
+      failureLimit: 2
+      successCondition: result[0] < 0.05
+      provider:
+        prometheus:
+          address: http://prometheus-operated.monitoring.svc.cluster.local:9090
+          query: |
+            (
+              sum(rate(http_requests_total{namespace="prod",status=~"5.."}[5m]))
+              /
+              clamp_min(sum(rate(http_requests_total{namespace="prod"}[5m])), 1)
+            )

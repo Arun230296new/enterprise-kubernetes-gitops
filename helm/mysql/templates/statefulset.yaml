@@ -1,83 +1,91 @@
 ﻿apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: {{ include "enterprise-mysql.fullname" . }}
+  name: {{ include "mysql.fullname" . }}
+  labels:
+    app: mysql
 spec:
-  serviceName: {{ include "enterprise-mysql.fullname" . }}
+  serviceName: {{ include "mysql.fullname" . }}
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: enterprise-mysql
-      app.kubernetes.io/instance: {{ .Release.Name }}
+      app: mysql
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: enterprise-mysql
-        app.kubernetes.io/instance: {{ .Release.Name }}
+        app: mysql
     spec:
+      automountServiceAccountToken: false
       securityContext:
-        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: mysql
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          image: "{{ .Values.image.repository | default "mysql" }}:{{ .Values.image.tag | default "8.4" }}"
+          imagePullPolicy: IfNotPresent
           ports:
             - name: mysql
               containerPort: 3306
-              protocol: TCP
           env:
             - name: MYSQL_ROOT_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.auth.existingSecret }}
-                  key: {{ .Values.auth.rootPasswordKey }}
+                  key: mysql-root-password
             - name: MYSQL_DATABASE
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.auth.existingSecret }}
-                  key: {{ .Values.auth.databaseKey }}
+                  key: mysql-database
             - name: MYSQL_USER
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.auth.existingSecret }}
-                  key: {{ .Values.auth.usernameKey }}
+                  key: mysql-user
             - name: MYSQL_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.auth.existingSecret }}
-                  key: {{ .Values.auth.passwordKey }}
-          securityContext:
-            {{- toYaml .Values.securityContext | nindent 12 }}
-          resources:
-            {{- toYaml .Values.resources | nindent 12 }}
+                  key: mysql-password
+          ports:
+            - name: mysql
+              containerPort: 3306
+          startupProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - mysqladmin ping -h 127.0.0.1 --silent
+            failureThreshold: 30
+            periodSeconds: 10
           readinessProbe:
             exec:
               command:
                 - sh
                 - -c
-                - mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD"
-            initialDelaySeconds: 30
+                - mysqladmin ping -h 127.0.0.1 --silent
             periodSeconds: 10
           livenessProbe:
             exec:
               command:
                 - sh
                 - -c
-                - mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD"
-            initialDelaySeconds: 60
+                - mysqladmin ping -h 127.0.0.1 --silent
+            initialDelaySeconds: 30
             periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:
-            - name: mysql-data
+            - name: data
               mountPath: /var/lib/mysql
   volumeClaimTemplates:
     - metadata:
-        name: mysql-data
+        name: data
       spec:
         accessModes:
-          - {{ .Values.persistence.accessMode }}
-        {{- if .Values.persistence.storageClass }}
-        storageClassName: {{ .Values.persistence.storageClass | quote }}
-        {{- end }}
+          - ReadWriteOnce
+        storageClassName: gp3
         resources:
           requests:
-            storage: {{ .Values.persistence.size }}
+            storage: {{ .Values.persistence.size | default "8Gi" }}

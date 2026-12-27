@@ -3,6 +3,8 @@ kind: ApplicationSet
 metadata:
   name: enterprise-environments
   namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
 spec:
   generators:
     - list:
@@ -28,9 +30,7 @@ spec:
   template:
     metadata:
       name: '{{name}}'
-      labels:
-        app.kubernetes.io/part-of: enterprise-three-tier
-        environment: '{{namespace}}'
+      namespace: argocd
     spec:
       project: enterprise-platform
       source:
@@ -46,5 +46,3 @@ spec:
           selfHeal: true
         syncOptions:
           - CreateNamespace=true
-          - PrunePropagationPolicy=foreground
-          - PruneLast=true

@@ -1,66 +1,66 @@
 ﻿# Enterprise Kubernetes GitOps
 
-Part of the 2027 Project — Enterprise Three-Tier AWS DevOps Platform.
-
-## Application
-
-Enterprise Task Manager:
-- React + Vite frontend
-- Node.js + Express backend
-- Amazon RDS MySQL database
+Repo 3 of the 2027 Project.
 
 ## Environments
 
-| Environment | Namespace | Deployment strategy |
-|---|---|---|
-| DEV | dev | Kubernetes Rolling Update |
-| QA | qa | Rolling Update and Blue-Green testing |
-| PROD | prod | Argo Rollouts Canary |
+- DEV: Kubernetes Deployment with RollingUpdate.
+- QA: Kubernetes Deployment with RollingUpdate.
+- PROD: Argo Rollouts release strategy with Canary traffic progression.
+- PROD alternative: separate Blue-Green backend example, not active by
+  default.
 
-## Architecture
+## Application contracts
 
-1. Repo 1 contains application source code.
-2. CI builds and scans frontend and backend container images.
-3. Images are pushed to Amazon ECR.
-4. Repo 3 stores Kubernetes deployment configuration.
-5. Argo CD synchronizes Git configuration to Amazon EKS.
-6. External Secrets Operator retrieves database credentials from AWS Secrets Manager.
-7. Backend connects to Amazon RDS MySQL through private networking.
+Frontend:
+- Container port: 8080
+- Kubernetes Service port: 80
+- HTTP health endpoint: /
 
-## Repository structure
+Backend:
+- Container port: 5000
+- Kubernetes Service port: 5000
+- Readiness: /health/ready
+- Liveness: /health/live
+- Database variables: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
 
-- applications/ — Kubernetes base manifests and environment overlays
-- argocd/ — AppProject, Applications and ApplicationSet
-- bootstrap/ — Argo CD root application
-- environments/ — namespace resource quotas and limits
-- helm/ — frontend, backend and optional MySQL charts
-- policies/ — Kubernetes NetworkPolicies
-- docs/ — architecture and operational procedures
+ECR repositories:
+- 239568035114.dkr.ecr.ap-southeast-2.amazonaws.com/enterprise-three-tier/frontend
+- 239568035114.dkr.ecr.ap-southeast-2.amazonaws.com/enterprise-three-tier/backend
 
-## Related repositories
+## Secrets
 
-Application source:
-https://github.com/Arun230296new/enterprise-three-tier-app
+External Secrets Operator supplies backend-database-secret in each
+application namespace. The Kubernetes Secret must contain host, port,
+database, username and password keys.
 
-AWS infrastructure:
-https://github.com/Arun230296new/enterprise-aws-infrastructure
+Never commit real credentials.
 
-GitOps:
-https://github.com/Arun230296new/enterprise-kubernetes-gitops
+## Production rollout requirements
 
-## Important
+The production backend Canary uses stable and preview Services, ALB
+traffic routing and Prometheus AnalysisTemplates. The frontend and
+backend ingress resources use the enterprise-prod ALB group.
 
-The Kubernetes manifests and Helm charts are configuration definitions.
-They do not create AWS infrastructure.
+The AnalysisTemplates expect http_requests_total metrics. Confirm the
+application instrumentation and Prometheus scrape configuration before
+using automated analysis for a real production release.
 
-Before deployment, verify:
-- EKS cluster and node group availability
-- ECR image tags exist
-- Argo CD repository access
-- External Secrets IAM permissions and secret paths
-- RDS connectivity and security groups
-- Ingress controller and DNS/TLS configuration
-- NetworkPolicy selectors and required ingress/egress rules
+## Network policies
 
-Production database: Amazon RDS MySQL.
-The in-cluster MySQL chart is optional for non-production testing only.
+Policies are managed through the enterprise-network-policies Argo CD
+Application. The production policy allows ALB-originated traffic from
+the VPC CIDR to frontend pods, frontend-to-backend traffic and backend
+database access to the configured RDS subnet CIDRs.
+
+Review the VPC CIDRs and RDS subnet CIDRs against Repo 2 before use.
+
+## Deployment dependencies
+
+Repo 2 must provide EKS, AWS Load Balancer Controller, Argo Rollouts,
+External Secrets Operator, Prometheus and the gp3 StorageClass.
+
+Replace the example ALB certificate ARN, ALB security group ID and
+DNS hostname before deploying production ingress resources.
+
+No AWS resources are created by this repository alone.

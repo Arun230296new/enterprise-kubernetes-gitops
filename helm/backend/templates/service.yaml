@@ -1,17 +1,16 @@
 ﻿apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "enterprise-backend.fullname" . }}
+  name: {{ include "backend.fullname" . }}
   labels:
-    app.kubernetes.io/name: {{ include "enterprise-backend.name" . }}
-    app.kubernetes.io/instance: {{ .Release.Name }}
+    {{- include "backend.labels" . | nindent 4 }}
 spec:
-  type: {{ .Values.service.type }}
+  type: {{ .Values.service.type | default "ClusterIP" }}
   selector:
-    app.kubernetes.io/name: {{ include "enterprise-backend.name" . }}
+    app: backend
     app.kubernetes.io/instance: {{ .Release.Name }}
   ports:
     - name: http
-      port: {{ .Values.service.port }}
-      targetPort: {{ .Values.service.targetPort }}
+      port: {{ .Values.service.port | default 5000 }}
+      targetPort: http
       protocol: TCP

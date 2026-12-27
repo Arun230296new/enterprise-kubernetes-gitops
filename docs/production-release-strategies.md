@@ -1,62 +1,35 @@
-﻿# Production Release Strategies
+﻿# Production release strategies
 
-## Canary — Primary production strategy
+## Active production strategy: Canary
 
-Argo Rollouts is the intended production deployment controller.
+The production backend uses Argo Rollouts Canary with AWS ALB traffic
+routing. Traffic is shifted through 20%, 50%, and 100% steps. Prometheus
+AnalysisTemplates evaluate the application error rate between steps.
+Failed analysis aborts the rollout and preserves the stable ReplicaSet.
 
-Planned promotion stages:
+The production frontend and backend use separate stable/canary Services.
+The ALB Ingress resources use the same enterprise-prod ALB group.
 
-1. Deploy the candidate release.
-2. Send a controlled percentage of traffic to the candidate.
-3. Observe application health and monitoring metrics.
-4. Increase traffic gradually.
-5. Complete promotion if checks pass.
-6. Abort and restore the stable release if checks fail.
+## Alternative: Blue-Green
 
-Example traffic progression:
+backend-bluegreen.yaml and bluegreen-services.yaml provide a separate
+backend Blue-Green example. It is deliberately excluded from the active
+production Kustomize resources. Do not activate it alongside the Canary
+backend without planning the ingress and service cutover.
 
-- 25%
-- 50%
-- 100%
+Automatic promotion is disabled. Review the preview version before
+promoting it.
 
-Important:
-The current PROD Rollout manifest defines setWeight steps but does not yet configure an actual traffic-routing provider.
+## Required platform dependencies
 
-Real traffic-weighted Canary requires:
-- Stable and canary Services
-- A supported traffic-routing integration
-- Traffic-routing controller/plugin configuration
-- Ingress or load-balancer integration
-- Analysis and rollback configuration
+- Argo Rollouts controller and CRDs installed in the cluster.
+- AWS Load Balancer Controller installed and configured for ALB.
+- ALB traffic-routing support compatible with the installed Argo Rollouts.
+- Prometheus available at the AnalysisTemplate address.
+- Prometheus must scrape http_requests_total with namespace and status
+  labels. The application must actually expose this metric.
+- External Secrets Operator must create backend-database-secret.
+- The ALB certificate ARN, security group ID and DNS host must be
+  replaced with the real infrastructure values before deployment.
 
-Do not treat setWeight alone as proof of weighted ALB traffic shifting.
-
-## Blue-Green — Alternative strategy
-
-Blue-Green maintains two application versions:
-
-- Blue: current stable release
-- Green: candidate release
-
-Procedure:
-
-1. Keep Blue serving production traffic.
-2. Deploy Green separately.
-3. Verify Green readiness and health.
-4. Run smoke and integration tests against Green.
-5. Switch production traffic to Green.
-6. Monitor the new release.
-7. Switch traffic back to Blue if a critical issue occurs.
-
-The traffic switch must be implemented through a configured routing integration.
-A second Deployment by itself does not provide a production traffic switch.
-
-## Release approval
-
-Production promotion requires:
-- Successful QA verification
-- Image vulnerability review
-- Healthy readiness checks
-- No critical application errors
-- Database compatibility confirmation
-- Monitoring availability
+The manifests do not install controllers or create AWS resources.

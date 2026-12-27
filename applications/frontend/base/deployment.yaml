@@ -20,9 +20,12 @@ spec:
       labels:
         app: frontend
     spec:
-      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -32,7 +35,6 @@ spec:
           ports:
             - name: http
               containerPort: 8080
-              protocol: TCP
           readinessProbe:
             httpGet:
               path: /
@@ -40,7 +42,6 @@ spec:
             initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 3
-            failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /
@@ -48,7 +49,6 @@ spec:
             initialDelaySeconds: 15
             periodSeconds: 20
             timeoutSeconds: 3
-            failureThreshold: 3
           resources:
             requests:
               cpu: 100m
@@ -62,3 +62,17 @@ spec:
             capabilities:
               drop:
                 - ALL
+          volumeMounts:
+            - name: nginx-tmp
+              mountPath: /tmp
+            - name: nginx-cache
+              mountPath: /var/cache/nginx
+            - name: nginx-run
+              mountPath: /var/run
+      volumes:
+        - name: nginx-tmp
+          emptyDir: {}
+        - name: nginx-cache
+          emptyDir: {}
+        - name: nginx-run
+          emptyDir: {}

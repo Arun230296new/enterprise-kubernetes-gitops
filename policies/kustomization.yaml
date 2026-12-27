@@ -1,0 +1,15 @@
+﻿apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - dev-default-deny.yaml
+  - dev-frontend-ingress.yaml
+  - dev-backend-ingress.yaml
+  - qa-default-deny.yaml
+  - qa-frontend-ingress.yaml
+  - qa-backend-ingress.yaml
+  - prod-default-deny.yaml
+  - prod-frontend-ingress.yaml
+  - prod-backend-ingress.yaml
+  - dev-egress.yaml
+  - qa-egress.yaml
+  - prod-egress.yaml

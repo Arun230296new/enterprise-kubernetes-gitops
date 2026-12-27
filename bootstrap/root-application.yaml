@@ -1,19 +1,19 @@
 ﻿apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: enterprise-gitops-bootstrap
+  name: enterprise-environment-applications
   namespace: argocd
-  finalizers:
-    - resources-finalizer.argocd.argoproj.io
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   project: default
   source:
     repoURL: https://github.com/Arun230296new/enterprise-kubernetes-gitops.git
     targetRevision: main
-    path: argocd
+    path: argocd/applications
     directory:
-      recurse: true
-      include: '{projects/*.yaml,applications/*.yaml}'
+      recurse: false
+      include: "*.yaml"
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
