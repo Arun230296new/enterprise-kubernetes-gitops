@@ -1,0 +1,7 @@
+﻿apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - projects/enterprise-platform.yaml
+  - applications/environment-applications.yaml
+  - applications/enterprise-environments.yaml
+  - applications/network-policies.yaml

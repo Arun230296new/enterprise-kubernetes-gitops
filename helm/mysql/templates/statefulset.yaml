@@ -17,46 +17,45 @@ spec:
     spec:
       automountServiceAccountToken: false
       securityContext:
-        fsGroup: 999
+        fsGroup: {{ .Values.podSecurityContext.fsGroup | default 999 }}
+        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: mysql
           image: "{{ .Values.image.repository | default "mysql" }}:{{ .Values.image.tag | default "8.4" }}"
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: {{ .Values.image.pullPolicy | default "IfNotPresent" }}
           ports:
             - name: mysql
               containerPort: 3306
+              protocol: TCP
           env:
             - name: MYSQL_ROOT_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.auth.existingSecret }}
-                  key: mysql-root-password
+                  key: {{ .Values.auth.rootPasswordKey | default "mysql-root-password" }}
             - name: MYSQL_DATABASE
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.auth.existingSecret }}
-                  key: mysql-database
+                  key: {{ .Values.auth.databaseKey | default "mysql-database" }}
             - name: MYSQL_USER
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.auth.existingSecret }}
-                  key: mysql-user
+                  key: {{ .Values.auth.usernameKey | default "mysql-user" }}
             - name: MYSQL_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.auth.existingSecret }}
-                  key: mysql-password
-          ports:
-            - name: mysql
-              containerPort: 3306
+                  key: {{ .Values.auth.passwordKey | default "mysql-password" }}
           startupProbe:
             exec:
               command:
                 - sh
                 - -c
-                - mysqladmin ping -h 127.0.0.1 --silent
+                - 'mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" --silent'
             failureThreshold: 30
             periodSeconds: 10
           readinessProbe:
@@ -64,18 +63,28 @@ spec:
               command:
                 - sh
                 - -c
-                - mysqladmin ping -h 127.0.0.1 --silent
+                - 'mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" --silent'
             periodSeconds: 10
+            timeoutSeconds: 5
           livenessProbe:
             exec:
               command:
                 - sh
                 - -c
-                - mysqladmin ping -h 127.0.0.1 --silent
+                - 'mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" --silent'
             initialDelaySeconds: 30
             periodSeconds: 20
+            timeoutSeconds: 5
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            runAsNonRoot: {{ .Values.securityContext.runAsNonRoot | default true }}
+            runAsUser: {{ .Values.securityContext.runAsUser | default 999 }}
+            runAsGroup: {{ .Values.securityContext.runAsGroup | default 999 }}
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           volumeMounts:
             - name: data
               mountPath: /var/lib/mysql
@@ -84,8 +93,8 @@ spec:
         name: data
       spec:
         accessModes:
-          - ReadWriteOnce
-        storageClassName: gp3
+          - {{ .Values.persistence.accessMode | default "ReadWriteOnce" }}
+        storageClassName: {{ .Values.persistence.storageClass | default "gp3" }}
         resources:
           requests:
             storage: {{ .Values.persistence.size | default "8Gi" }}

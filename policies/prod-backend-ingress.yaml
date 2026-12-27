@@ -11,6 +11,8 @@ spec:
     - Ingress
   ingress:
     - from:
+        - ipBlock:
+            cidr: 10.0.0.0/16
         - podSelector:
             matchLabels:
               app: frontend

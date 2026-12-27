@@ -2,11 +2,14 @@
 kind: Service
 metadata:
   name: {{ include "mysql.fullname" . }}
+  labels:
+    app: mysql
 spec:
-  type: ClusterIP
+  clusterIP: None
   selector:
     app: mysql
   ports:
     - name: mysql
-      port: 3306
+      port: {{ .Values.service.port | default 3306 }}
       targetPort: mysql
+      protocol: TCP

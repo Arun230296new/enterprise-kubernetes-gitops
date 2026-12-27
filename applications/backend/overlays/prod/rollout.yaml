@@ -16,6 +16,7 @@ spec:
       labels:
         app: backend
     spec:
+      terminationGracePeriodSeconds: 30
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -30,7 +31,10 @@ spec:
           ports:
             - name: http
               containerPort: 5000
+              protocol: TCP
           env:
+            - name: NODE_ENV
+              value: production
             - name: PORT
               value: "5000"
             - name: DB_HOST
@@ -62,19 +66,24 @@ spec:
             httpGet:
               path: /health/ready
               port: http
+            initialDelaySeconds: 10
             periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /health/live
               port: http
             initialDelaySeconds: 20
             periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
           resources:
             requests:
-              cpu: 100m
-              memory: 128Mi
+              cpu: 200m
+              memory: 256Mi
             limits:
-              cpu: 500m
+              cpu: 1000m
               memory: 512Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -96,12 +105,12 @@ spec:
             duration: 2m
         - analysis:
             templates:
-              - templateName: application-error-rate
+              - templateName: backend-pod-restarts
         - setWeight: 50
         - pause:
             duration: 5m
         - analysis:
             templates:
-              - templateName: application-error-rate
+              - templateName: backend-pod-restarts
         - setWeight: 100
       abortScaleDownDelaySeconds: 30

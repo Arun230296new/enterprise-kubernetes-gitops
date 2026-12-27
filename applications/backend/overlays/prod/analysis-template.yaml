@@ -1,21 +1,24 @@
 ﻿apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
 metadata:
-  name: application-error-rate
+  name: backend-pod-restarts
   namespace: prod
 spec:
   metrics:
-    - name: application-error-rate
+    - name: backend-container-restarts
       interval: 1m
       count: 5
       failureLimit: 2
-      successCondition: result[0] < 0.05
+      successCondition: result[0] == 0
       provider:
         prometheus:
           address: http://prometheus-operated.monitoring.svc.cluster.local:9090
           query: |
-            (
-              sum(rate(http_requests_total{namespace="prod",status=~"5.."}[5m]))
-              /
-              clamp_min(sum(rate(http_requests_total{namespace="prod"}[5m])), 1)
-            )
+            sum(
+              increase(
+                kube_pod_container_status_restarts_total{
+                  namespace="prod",
+                  pod=~"backend-.*"
+                }[5m]
+              )
+            ) or vector(0)

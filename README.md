@@ -4,11 +4,11 @@ Repo 3 of the 2027 Project.
 
 ## Environments
 
-- DEV: Kubernetes Deployment with RollingUpdate.
-- QA: Kubernetes Deployment with RollingUpdate.
-- PROD: Argo Rollouts release strategy with Canary traffic progression.
-- PROD alternative: separate Blue-Green backend example, not active by
-  default.
+- DEV: Frontend and backend Kubernetes Deployments using RollingUpdate.
+- QA: Frontend and backend Kubernetes Deployments using RollingUpdate.
+- PROD: Frontend and backend Argo Rollouts Canary deployments.
+- PROD alternative: Separate backend Blue-Green example, excluded from
+  active production resources.
 
 ## Application contracts
 
@@ -36,29 +36,38 @@ database, username and password keys.
 
 Never commit real credentials.
 
-## Production rollout requirements
+## Production release
 
-The production backend Canary uses stable and preview Services, ALB
-traffic routing and Prometheus AnalysisTemplates. The frontend and
-backend ingress resources use the enterprise-prod ALB group.
+Frontend and backend use separate Canary Rollouts, stable/canary
+Services and ALB Ingress resources.
 
-The AnalysisTemplates expect http_requests_total metrics. Confirm the
-application instrumentation and Prometheus scrape configuration before
-using automated analysis for a real production release.
+Both Ingress resources share the enterprise-prod ALB group. The backend
+/api path is assigned a higher listener-rule priority than the frontend
+catch-all / path.
+
+Prometheus AnalysisTemplates check Pod restart activity using
+kube-state-metrics. This is not application HTTP error-rate monitoring.
+The application currently does not expose http_requests_total.
 
 ## Network policies
 
-Policies are managed through the enterprise-network-policies Argo CD
-Application. The production policy allows ALB-originated traffic from
-the VPC CIDR to frontend pods, frontend-to-backend traffic and backend
-database access to the configured RDS subnet CIDRs.
+DEV, QA and PROD policies are managed through the
+enterprise-network-policies Argo CD Application.
 
-Review the VPC CIDRs and RDS subnet CIDRs against Repo 2 before use.
+The production policy permits:
+- ALB traffic from the Repo 2 VPC CIDR 10.0.0.0/16.
+- Frontend-to-backend traffic on TCP 5000.
+- Backend database access to RDS subnet CIDRs 10.0.21.0/24
+  and 10.0.22.0/24.
+- DNS traffic to kube-system.
+
+Review these CIDRs against Repo 2 before deployment.
 
 ## Deployment dependencies
 
 Repo 2 must provide EKS, AWS Load Balancer Controller, Argo Rollouts,
-External Secrets Operator, Prometheus and the gp3 StorageClass.
+External Secrets Operator, Prometheus, kube-state-metrics and the gp3
+StorageClass.
 
 Replace the example ALB certificate ARN, ALB security group ID and
 DNS hostname before deploying production ingress resources.
