@@ -1,4 +1,4 @@
-﻿apiVersion: kustomize.config.k8s.io/v1beta1
+apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: qa
 resources:
@@ -9,4 +9,4 @@ replicas:
     count: 2
 images:
   - name: 239568035114.dkr.ecr.ap-southeast-2.amazonaws.com/enterprise-three-tier/backend
-    newTag: 1.0.0
+    newTag: 952150bcb3c8-8

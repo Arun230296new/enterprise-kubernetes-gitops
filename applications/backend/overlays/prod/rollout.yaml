@@ -1,4 +1,4 @@
-﻿apiVersion: argoproj.io/v1alpha1
+apiVersion: argoproj.io/v1alpha1
 kind: Rollout
 metadata:
   name: backend
@@ -26,7 +26,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: backend
-          image: 239568035114.dkr.ecr.ap-southeast-2.amazonaws.com/enterprise-three-tier/backend:1.0.0
+          image: 239568035114.dkr.ecr.ap-southeast-2.amazonaws.com/enterprise-three-tier/backend:952150bcb3c8-8
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
