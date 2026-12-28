@@ -25,3 +25,17 @@ spec:
     - name: http
       port: 5000
       targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  namespace: prod
+spec:
+  type: ClusterIP
+  selector:
+    app: backend
+  ports:
+    - name: http
+      port: 5000
+      targetPort: http
